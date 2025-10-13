@@ -5,11 +5,10 @@ program
      .option('-i, --input <path>', 'path to input JSON file')
      .option('-o, --output <path>', 'path to output file')
      .option('-d, --display', 'display result in console')
-     .option('--date', 'show date before distance and airtime')
-     .option('--airtime <min>', 'show only records with AIR_TIME > min', parseFloat);
+     .option('-D, --date', 'show date before distance and airtime')
+     .option('-a, --airtime <min>', 'show only records with AIR_TIME > min', parseFloat);
 
-
-program.parse(process.argv);
+program.parse();
 const options = program.opts();
 
 if (!options.input) {
@@ -23,23 +22,19 @@ if (!fs.existsSync(options.input)) {
 }
 
 let lines = fs.readFileSync(options.input, 'utf-8').split('\n');
-lines = lines.slice(0, 1000);
-let data = lines
-  .filter(line => line.trim() !== '')
-  .map(line => JSON.parse(line));
+lines = lines.slice(0, 10000);
+
+let data = lines.map(line => JSON.parse(line));
 
 if (options.airtime) {
   data = data.filter(rec => rec.AIR_TIME > options.airtime);
 }
 
-const outputLines = data.map(rec => {
-  const parts = [];
-  if (options.date) parts.push(rec.FL_DATE);
-  parts.push(rec.AIR_TIME, rec.DISTANCE);
-  return parts.join(' ');
-});
+let result = data.map(rec =>
+  (options.date ? rec.FL_DATE + ' ' : '') + rec.AIR_TIME + ' ' + rec.DISTANCE
+);
 
-const result = outputLines.join('\n');
+result = result.join('\n');
 
 if (options.output) {
     fs.writeFileSync(options.output, result)
